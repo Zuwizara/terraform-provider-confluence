@@ -3,6 +3,7 @@ package confluence
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -54,11 +55,19 @@ func TestProviderCloudV2Schema(t *testing.T) {
 	if _, ok := provider.DataSourcesMap["confluence_space"]; !ok {
 		t.Fatal("confluence_space data source is not registered")
 	}
+	for _, name := range []string{"confluence_group", "confluence_current_user"} {
+		if _, ok := provider.DataSourcesMap[name]; !ok {
+			t.Fatalf("%s data source is not registered", name)
+		}
+	}
 	if _, ok := provider.ResourcesMap["confluence_page"]; !ok {
 		t.Fatal("confluence_page resource is not registered")
 	}
 	if _, ok := provider.ResourcesMap["confluence_page_property"]; !ok {
 		t.Fatal("confluence_page_property resource is not registered")
+	}
+	if _, ok := provider.ResourcesMap["confluence_page_restriction"]; !ok {
+		t.Fatal("confluence_page_restriction resource is not registered")
 	}
 	if _, ok := provider.ResourcesMap["confluence_content"]; ok {
 		t.Fatal("legacy confluence_content resource must not be registered")
@@ -80,7 +89,11 @@ func testAccCheckConfluenceExists(n string) resource.TestCheckFunc {
 }
 
 func confluenceDestroyHelper(s *terraform.State, client *Client) error {
-	for _, r := range s.RootModule().Resources {
+	for address, r := range s.RootModule().Resources {
+		// Data sources are read-only lookups; there is nothing to destroy or check.
+		if strings.HasPrefix(address, "data.") {
+			continue
+		}
 		id := r.Primary.ID
 		switch r.Type {
 		case "confluence_page_property":
@@ -95,15 +108,30 @@ func confluenceDestroyHelper(s *terraform.State, client *Client) error {
 			if !isNotFound(err) {
 				return err
 			}
+		case "confluence_page_restriction":
+			state, err := client.GetPageRestrictionState(id)
+			if isNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			permissions, err := client.GetPagePermissions(id)
+			if err != nil && !isNotFound(err) {
+				return err
+			}
+			if state.State != RestrictionStateOpen || len(permissions) > 0 {
+				return fmt.Errorf("page %s still has state %s and %d direct permissions", id, state.State, len(permissions))
+			}
 		case "confluence_page":
 			page, err := client.GetPage(id)
 			if err == nil && page.Status != "trashed" {
 				return fmt.Errorf("page still exists with status %q, id: %s", page.Status, id)
 			}
 		case "confluence_attachment":
-			_, err := client.GetAttachment(id)
-			if err == nil {
-				return fmt.Errorf("Attachment still exists. id: %s", id)
+			attachment, err := client.GetAttachment(id)
+			if err == nil && attachment.Status != "trashed" {
+				return fmt.Errorf("attachment still exists with status %q, id: %s", attachment.Status, id)
 			}
 		default:
 			return fmt.Errorf("Unknown resource: type = %s, id = %s", r.Type, id)
@@ -113,7 +141,11 @@ func confluenceDestroyHelper(s *terraform.State, client *Client) error {
 }
 
 func confluenceExistsHelper(s *terraform.State, client *Client) error {
-	for _, r := range s.RootModule().Resources {
+	for address, r := range s.RootModule().Resources {
+		// Data sources are read-only lookups; there is nothing to destroy or check.
+		if strings.HasPrefix(address, "data.") {
+			continue
+		}
 		id := r.Primary.ID
 		switch r.Type {
 		case "confluence_page_property":
@@ -123,6 +155,14 @@ func confluenceExistsHelper(s *terraform.State, client *Client) error {
 			}
 			if _, err := client.GetPageProperty(pageID, propertyID); err != nil {
 				return err
+			}
+		case "confluence_page_restriction":
+			state, err := client.GetPageRestrictionState(id)
+			if err != nil {
+				return err
+			}
+			if state.State == RestrictionStateOpen {
+				return fmt.Errorf("page %s has no direct restrictions", id)
 			}
 		case "confluence_page":
 			page, err := client.GetPage(id)

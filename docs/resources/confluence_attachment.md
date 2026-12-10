@@ -84,4 +84,12 @@ Attachment can be imported using the attachment id.
 $ terraform import confluence_attachment.default {{id}}
 ```
 
+## Permissions
+
+The token needs `read:attachment:confluence`, `write:attachment:confluence`,
+`delete:attachment:confluence`, `read:content-details:confluence` and
+`readonly:content.attachment:confluence`, and its account must be able to add
+and delete attachments on the page. Uploads use REST API v1, because REST API
+v2 cannot upload attachments. See [Token Scopes](../index.md#token-scopes).
+
 [MIME type]: https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types

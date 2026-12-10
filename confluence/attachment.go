@@ -17,6 +17,7 @@ type Attachment struct {
 	MediaType    string           `json:"mediaType,omitempty"`
 	Title        string           `json:"title,omitempty"` // filename
 	Type         string           `json:"type,omitempty"`  // always "attachment"
+	Status       string           `json:"status,omitempty"`
 	Version      *Version         `json:"version,omitempty"`
 	Links        *AttachmentLinks `json:"_links,omitempty"`
 	DownloadLink string           `json:"downloadLink,omitempty"`
@@ -46,17 +47,15 @@ func (c *Client) CreateAttachment(attachment *Attachment, data, pageId string) (
 	return &response.Results[0], nil
 }
 
+// UpdateAttachment uploads new content as the next attachment version. The
+// attachment-properties endpoint (PUT without /data) only accepts JSON.
 func (c *Client) UpdateAttachment(attachment *Attachment, data, pageId string) (*Attachment, error) {
-	var response AttachmentResults
-	attachment.Version.Number++
-	path := fmt.Sprintf("/rest/api/content/%s/child/attachment/%s", pageId, attachment.Id)
-	if err := c.PutForm(path, attachment.Title, data, &response); err != nil {
+	var response Attachment
+	path := fmt.Sprintf("/rest/api/content/%s/child/attachment/%s/data", pageId, attachment.Id)
+	if err := c.PostForm(path, attachment.Title, data, &response); err != nil {
 		return nil, err
 	}
-	if len(response.Results) != 1 {
-		return nil, errors.New("Unexpected number of results returned when updating attachment")
-	}
-	return &response.Results[0], nil
+	return &response, nil
 }
 
 func (c *Client) GetAttachment(id string) (*Attachment, error) {

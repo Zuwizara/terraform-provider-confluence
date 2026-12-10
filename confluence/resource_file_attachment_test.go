@@ -218,3 +218,29 @@ func TestResourceAttachmentFileModeReadTreatsNotFoundAsAbsent(t *testing.T) {
 		t.Fatalf("missing file attachment remained in state with ID %q", d.Id())
 	}
 }
+
+func TestResourceAttachmentReadTreatsTrashedAsAbsent(t *testing.T) {
+	for _, config := range []map[string]interface{}{
+		{"data": "inline", "title": "attachment", "page_id": "123"},
+		{"file_path": "unused", "file_sha256": strings.Repeat("0", 64), "title": "attachment", "page_id": "123"},
+	} {
+		requests := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			if r.URL.Path != "/ex/confluence/cloud-123/wiki/api/v2/attachments/att456" {
+				t.Errorf("unexpected request %s; a trashed attachment must not be downloaded", r.URL)
+			}
+			_, _ = w.Write([]byte(`{"id":"att456","title":"attachment","status":"trashed","pageId":"123","downloadLink":"/download/attachments/123/attachment"}`))
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAttachment().Schema, config)
+		d.SetId("att456")
+		err := resourceAttachmentRead(d, testClient(t, server))
+		server.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Id() != "" || requests != 1 {
+			t.Fatalf("trashed attachment remained in state with ID %q after %d requests", d.Id(), requests)
+		}
+	}
+}

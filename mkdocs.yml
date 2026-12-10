@@ -4,9 +4,12 @@ repo_url: https://github.com/zuwizara/terraform-provider-confluence
 nav:
 - Getting Started: index.md
 - Data Sources:
+  - confluence_current_user: data-sources/confluence_current_user.md
+  - confluence_group: data-sources/confluence_group.md
   - confluence_space: data-sources/confluence_space.md
 - Resources:
   - confluence_attachment: resources/confluence_attachment.md
   - confluence_page: resources/confluence_page.md
   - confluence_page_property: resources/confluence_page_property.md
+  - confluence_page_restriction: resources/confluence_page_restriction.md
 theme: readthedocs

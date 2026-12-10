@@ -105,6 +105,11 @@ func resourceAttachmentRead(d *schema.ResourceData, m interface{}) error {
 	if err != nil {
 		return err
 	}
+	// Deleting an attachment moves it to the trash, where it can still be read.
+	if attachmentResponse.Status == "trashed" {
+		d.SetId("")
+		return nil
+	}
 	if d.Get("file_path").(string) == "" {
 		attachmentData, err := client.GetAttachmentBody(attachmentResponse)
 		if err != nil {

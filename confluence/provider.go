@@ -23,12 +23,15 @@ func Provider() *schema.Provider {
 			},
 		},
 		DataSourcesMap: map[string]*schema.Resource{
-			"confluence_space": dataSourceSpace(),
+			"confluence_current_user": dataSourceCurrentUser(),
+			"confluence_group":        dataSourceGroup(),
+			"confluence_space":        dataSourceSpace(),
 		},
 		ResourcesMap: map[string]*schema.Resource{
-			"confluence_attachment":    resourceAttachment(),
-			"confluence_page":          resourcePage(),
-			"confluence_page_property": resourcePageProperty(),
+			"confluence_attachment":       resourceAttachment(),
+			"confluence_page":             resourcePage(),
+			"confluence_page_property":    resourcePageProperty(),
+			"confluence_page_restriction": resourcePageRestriction(),
 		},
 		ConfigureFunc: providerConfigure,
 	}

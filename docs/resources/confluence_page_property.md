@@ -98,4 +98,4 @@ switch the configuration after import; this may produce a one-time update.
 
 The token needs `read:page:confluence` and `write:page:confluence`, and its account
 must be able to view and edit the page. See the
-[Confluence Cloud content properties API](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-content-properties/).
+[Confluence Cloud content properties API](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-content-properties/). See also [Token Scopes](../index.md#token-scopes).

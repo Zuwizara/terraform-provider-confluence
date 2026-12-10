@@ -29,3 +29,9 @@ not supported.
 
 Use [`confluence_page_property`](confluence_page_property.md) to manage page
 metadata separately, including full-width layout properties.
+
+## Permissions
+
+The token needs `read:page:confluence`, `write:page:confluence` and
+`delete:page:confluence` (destroy only), and its account must be able to add,
+edit and delete pages in the space. See [Token Scopes](../index.md#token-scopes).

@@ -1,6 +1,7 @@
 # Examples for the Confluence Terraform Provider
 
 - [Page properties](page_property/README.md): full-width layout and structured JSON metadata.
+- [Page restrictions](page_restriction/README.md): limit who can view and edit a page, using group names.
 
 To successfully run any of these examples, you must provide information to
 access the confluence API. To make that part easier, a template is provided.
